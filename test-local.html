@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Test - Fitness CRM</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success { color: green; }
+        .error { color: red; }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <h1>Fitness CRM - Local Test</h1>
+    
+    <div class="test-section">
+        <h2>1. Check JavaScript Files</h2>
+        <div id="filesCheck"></div>
+        <button onclick="checkFiles()">Check Files</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>2. Check localStorage</h2>
+        <div id="storageCheck"></div>
+        <button onclick="checkStorage()">Check Storage</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>3. Test API Connection</h2>
+        <div id="apiCheck"></div>
+        <button onclick="checkAPI()">Test API</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>4. Console Errors</h2>
+        <p>Open browser console (F12) to see any errors</p>
+    </div>
+
+    <script>
+        function checkFiles() {
+            const files = [
+                'js/storage.js',
+                'js/main.js',
+                'js/api.js',
+                'js/view-client.js',
+                'js/add-client.js',
+                'js/validation.js',
+                'css/styles.css'
+            ];
+            
+            const results = document.getElementById('filesCheck');
+            results.innerHTML = '<p>Checking files...</p>';
+            
+            Promise.all(files.map(file => 
+                fetch(file)
+                    .then(r => ({ file, status: r.ok ? 'success' : 'error', ok: r.ok }))
+                    .catch(() => ({ file, status: 'error', ok: false }))
+            )).then(results_array => {
+                let html = '<ul>';
+                results_array.forEach(({ file, status, ok }) => {
+                    const icon = ok ? '✅' : '❌';
+                    const className = ok ? 'success' : 'error';
+                    html += `<li class="${className}">${icon} ${file}</li>`;
+                });
+                html += '</ul>';
+                results.innerHTML = html;
+            });
+        }
+        
+        function checkStorage() {
+            const results = document.getElementById('storageCheck');
+            try {
+                const clients = localStorage.getItem('clients');
+                if (clients) {
+                    const parsed = JSON.parse(clients);
+                    results.innerHTML = `<p class="success">✅ localStorage working! Found ${parsed.length} client(s)</p>`;
+                } else {
+                    results.innerHTML = '<p>⚠️ No clients in localStorage yet (this is OK if you haven\'t added any)</p>';
+                }
+            } catch (e) {
+                results.innerHTML = `<p class="error">❌ Error: ${e.message}</p>`;
+            }
+        }
+        
+        function checkAPI() {
+            const results = document.getElementById('apiCheck');
+            results.innerHTML = '<p>Testing API connection...</p>';
+            
+            fetch('https://wger.de/api/v2/exercise/?language=2&limit=5')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    results.innerHTML = `<p class="success">✅ API working! Received ${data.results?.length || 0} exercises</p>`;
+                })
+                .catch(err => {
+                    results.innerHTML = `<p class="error">❌ API Error: ${err.message}<br>This might be a CORS issue. Try running via a local server.</p>`;
+                });
+        }
+        
+        // Auto-check on load
+        window.addEventListener('load', () => {
+            checkFiles();
+            checkStorage();
+        });
+    </script>
+</body>
+</html>
+
